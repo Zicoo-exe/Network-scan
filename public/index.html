@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIEM — Network Monitoring SOC Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-shield" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 2.18l6 2.25v4.66c0 4.08-2.66 7.89-6 8.85-3.34-.96-6-4.77-6-8.85V6.43l6-2.25z"/>
+          </svg>
+        </span>
+        <span class="brand-title">SIEM</span>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="dashboard" role="tab">Dashboard</button>
+        <button class="nav-tab" data-tab="logs" role="tab">Logs &amp; Events</button>
+        <button class="nav-tab" data-tab="threats" role="tab">Threats</button>
+        <button class="nav-tab" data-tab="reports" role="tab">Reports</button>
+        <button class="nav-tab" data-tab="settings" role="tab">Settings</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="live-pill" id="livePill" title="Real-time host network sensor">
+          <span class="live-dot"></span> LIVE
+        </span>
+        <button class="icon-btn" id="simulateBtn" title="Inject simulated SOC alert">⚡</button>
+        <button class="icon-btn" id="refreshBtn" title="Refresh now">↻</button>
+        <button class="icon-btn" id="quickSettingsBtn" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- DASHBOARD TAB -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <div class="device-strip" id="deviceStrip">
+          <div class="ds-item"><span class="ds-label">Device</span><strong id="dsHost">—</strong></div>
+          <div class="ds-item"><span class="ds-label">Local IP</span><strong id="dsIp">—</strong></div>
+          <div class="ds-item"><span class="ds-label">Gateway</span><strong id="dsGateway">—</strong></div>
+          <div class="ds-item"><span class="ds-label">Download</span><strong id="dsRx" class="text-green">0.0 KB/s</strong></div>
+          <div class="ds-item"><span class="ds-label">Upload</span><strong id="dsTx" class="text-orange">0.0 KB/s</strong></div>
+          <div class="ds-item"><span class="ds-label">TCP Conns</span><strong id="dsConns">0</strong></div>
+          <div class="ds-item"><span class="ds-label">Listening</span><strong id="dsListen">0</strong></div>
+          <div class="ds-item"><span class="ds-label">Latency</span><strong id="dsLatency">—</strong></div>
+          <div class="ds-item"><span class="ds-label">Updated</span><strong id="dsScan">—</strong></div>
+        </div>
+        <div class="dashboard-grid">
+          <!-- Left Column (3fr) -->
+          <div class="left-col">
+            <!-- KPI Cards Row -->
+            <div class="kpi-row">
+              <div class="kpi-card kpi-critical" data-filter="Critical">
+                <div class="kpi-icon">
+                  <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor">
+                    <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                  </svg>
+                </div>
+                <div class="kpi-meta">
+                  <div class="kpi-label">Critical Alerts</div>
+                  <div class="kpi-value" id="kpiCritical">0</div>
+                </div>
+              </div>
+
+              <div class="kpi-card kpi-high" data-filter="High">
+                <div class="kpi-icon">
+                  <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor">
+                    <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                  </svg>
+                </div>
+                <div class="kpi-meta">
+                  <div class="kpi-label">High Alerts</div>
+                  <div class="kpi-value" id="kpiHigh">0</div>
+                </div>
+              </div>
+
+              <div class="kpi-card kpi-medium" data-filter="Medium">
+                <div class="kpi-icon">
+                  <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor">
+                    <path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/>
+                  </svg>
+                </div>
+                <div class="kpi-meta">
+                  <div class="kpi-label">Medium Alerts</div>
+                  <div class="kpi-value" id="kpiMedium">0</div>
+                </div>
+              </div>
+
+              <div class="kpi-card kpi-low" data-filter="Low">
+                <div class="kpi-icon">
+                  <svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                  </svg>
+                </div>
+                <div class="kpi-meta">
+                  <div class="kpi-label">Low Alerts</div>
+                  <div class="kpi-value" id="kpiLow">0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Alerts Card -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div class="panel-title-group">
+                  <h2>Active Alerts</h2>
+                  <span class="badge-subtle" id="activeFilterLabel">All</span>
+                  <span class="badge-subtle host-stat" id="hostQuickStat">Connections: 0</span>
+                </div>
+                <div class="panel-controls">
+                  <button class="text-btn" id="clearFilterBtn" hidden>Clear Filter</button>
+                  <span class="dots">•••</span>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="activeAlertsTable">
+                  <thead>
+                    <tr>
+                      <th style="width:110px">Time</th>
+                      <th>Alert Type</th>
+                      <th style="width:105px">Severity</th>
+                      <th style="width:145px">Source</th>
+                      <th style="width:125px">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="activeAlertsBody"></tbody>
+                </table>
+              </div>
+              <div class="table-footer">
+                <span class="muted-text" id="alertsPageInfo">Showing 1-5</span>
+                <div class="pager">
+                  <button class="pager-btn" id="prevPageBtn" title="Previous">◀</button>
+                  <button class="pager-btn" id="pauseBtn" title="Pause auto-refresh">❚❚</button>
+                  <button class="pager-btn" id="nextPageBtn" title="Next">▶</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Left Split Row -->
+            <div class="bottom-left-grid">
+              <div class="bottom-cards-stack">
+                <div class="sub-cards-row">
+                  <div class="panel-card">
+                    <div class="panel-header">
+                      <h2>Top Offenses</h2>
+                      <span class="dots">•••</span>
+                    </div>
+                    <ul class="offense-list" id="topOffensesList"></ul>
+                  </div>
+                  <div class="panel-card">
+                    <div class="panel-header">
+                      <h2>Recent Incidents</h2>
+                      <span class="dots">•••</span>
+                    </div>
+                    <ul class="incident-list" id="recentIncidentsList"></ul>
+                  </div>
+                </div>
+
+                <!-- Alert Severity Breakdown -->
+                <div class="panel-card">
+                  <div class="panel-header">
+                    <h2>Alert Severity Breakdown</h2>
+                    <span class="dots">•••</span>
+                  </div>
+                  <div class="chart-box" id="breakdownChart"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column (1.2fr) -->
+          <div class="right-col">
+            <!-- Alerts Over Time -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h2>Alerts Over Time</h2>
+                <span class="dots">•••</span>
+              </div>
+              <div class="chart-box chart-sm" id="timeSeriesChart"></div>
+            </div>
+
+            <!-- Alert Severity Distribution -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h2>Alert Severity Distribution</h2>
+                <span class="dots">•••</span>
+              </div>
+              <div class="donut-wrap">
+                <div id="donutChart" class="donut-svg"></div>
+                <div class="donut-legend" id="donutLegend"></div>
+              </div>
+            </div>
+
+            <!-- Log Timeline -->
+            <div class="panel-card log-timeline-card">
+              <div class="panel-header">
+                <div>
+                  <h2>Log Timeline <span class="panel-subtitle">Historical Authentication Activity</span></h2>
+                </div>
+                <span class="dots">•••</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table compact">
+                  <thead>
+                    <tr>
+                      <th>Event Time</th>
+                      <th>Event Type</th>
+                      <th>Username</th>
+                      <th>Source IP</th>
+                      <th>Event Outcome</th>
+                    </tr>
+                  </thead>
+                  <tbody id="logTimelineBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOGS & EVENTS TAB -->
+      <section class="tab-panel" id="tab-logs">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Live Logs &amp; Events</h2>
+            <div class="filter-bar">
+              <input type="text" id="logSearchInput" class="input-dark" placeholder="Search IP, event, user..." />
+              <select id="logSeverityFilter" class="input-dark">
+                <option value="all">All Severities</option>
+                <option value="Critical">Critical</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Event</th>
+                  <th>Severity</th>
+                  <th>Username / PID</th>
+                  <th>Source IP</th>
+                  <th>Outcome</th>
+                </tr>
+              </thead>
+              <tbody id="fullLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card mt-16">
+          <div class="panel-header">
+            <h2>Live Host TCP Connections <span class="panel-subtitle" id="hostMetaInfo"></span></h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact">
+              <thead>
+                <tr>
+                  <th>Local Address</th>
+                  <th>Remote Address</th>
+                  <th>State</th>
+                  <th>PID</th>
+                </tr>
+              </thead>
+              <tbody id="connectionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- THREATS TAB -->
+      <section class="tab-panel" id="tab-threats">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Threat Intelligence &amp; Offending IPs</h2>
+            <span class="muted-text" id="blockedCountLabel">0 blocked</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Source IP</th>
+                  <th>Primary Threat</th>
+                  <th>Alerts</th>
+                  <th>Risk Score</th>
+                  <th>Last Seen</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="threatsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORTS TAB -->
+      <section class="tab-panel" id="tab-reports">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>SOC Summary Report</h2>
+            <a class="btn-primary" href="/api/export.csv" download>Export CSV</a>
+          </div>
+          <div class="report-metrics" id="reportMetrics"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS TAB -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="panel-card settings-card">
+          <div class="panel-header">
+            <h2>SIEM Sensor &amp; Monitoring Settings</h2>
+          </div>
+          <form id="settingsForm" class="settings-form">
+            <label class="field">
+              <span>Monitoring Mode</span>
+              <select id="setMode" class="input-dark">
+                <option value="hybrid">Hybrid (Live Host + Baseline SOC Feed)</option>
+                <option value="live">Live Host Only (netstat + latency)</option>
+                <option value="simulation">Demo Simulation</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Refresh Interval (seconds)</span>
+              <input id="setRefresh" type="number" min="2" max="60" class="input-dark" value="4" />
+            </label>
+            <label class="field">
+              <span>Connection Burst Threshold (per remote IP)</span>
+              <input id="setThreshold" type="number" min="2" max="100" class="input-dark" value="12" />
+            </label>
+            <label class="field checkbox-field">
+              <input id="setAutoMonitor" type="checkbox" checked />
+              <span>Enable background network monitoring</span>
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Save Settings</button>
+              <span class="muted-text" id="settingsSavedMsg"></span>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
